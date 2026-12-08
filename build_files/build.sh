@@ -5,12 +5,9 @@ set -euxo pipefail
 # Copy the contents of system_files/ of the git repo to /
 cp -avf "/ctx/system_files"/. /
 
-# Register the desktop file and icons shipped with Discord Phoenix.
+# The desktop entry is supplied by system_files; keep validating the launcher.
 PHOENIX_DIR=/opt/discord-phoenix
 test -x "${PHOENIX_DIR}/DiscordDevelopment"
-install -Dm0644 "${PHOENIX_DIR}/share/applications/com.discord.libdiscord.desktop" \
-	/usr/share/applications/com.discord.libdiscord.desktop
-cp -a "${PHOENIX_DIR}/share/icons/." /usr/share/icons/
 ln -s discord-phoenix /usr/bin/discord
 
 ### Install packages

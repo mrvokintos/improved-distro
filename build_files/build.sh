@@ -70,7 +70,12 @@ dnf5 install -y \
 	skanpage
 
 # Phoenix is unpacked directly, so verify its shared libraries after the RPM transaction.
-PHOENIX_LIBRARIES=$(ldd "${PHOENIX_DIR}/bin/DiscordDevelopment")
+# Older archives use a wrapper with the ELF under bin/; newer ones ship it at the root.
+PHOENIX_ELF="${PHOENIX_DIR}/bin/DiscordDevelopment"
+if [[ ! -x ${PHOENIX_ELF} ]]; then
+	PHOENIX_ELF="${PHOENIX_DIR}/DiscordDevelopment"
+fi
+PHOENIX_LIBRARIES=$(ldd "${PHOENIX_ELF}")
 [[ ${PHOENIX_LIBRARIES} != *'not found'* ]]
 
 # Download the four original Times New Roman TTFs directly. Their SHA-256

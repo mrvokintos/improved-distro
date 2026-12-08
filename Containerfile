@@ -4,7 +4,7 @@ COPY build_files /
 COPY system_files /system_files
 
 # Build Discord Phoenix with the reviewed desktop CLI.
-FROM docker.io/library/node:24-bookworm@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f AS discord-phoenix
+FROM docker.io/library/node:26-bookworm@sha256:a267362a914c45558402f13d3060af8fabefaee587799f2bb03f688108779f4d AS discord-phoenix
 RUN --mount=type=tmpfs,dst=/tmp \
     set -eu; \
     patcher_commit=d832927885590c29d9d800a48f1cbb631df428ac; \

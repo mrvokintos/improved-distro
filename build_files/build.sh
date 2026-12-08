@@ -5,12 +5,9 @@ set -euxo pipefail
 # Copy the contents of system_files/ of the git repo to /
 cp -avf "/ctx/system_files"/. /
 
-# Register the desktop file and icons shipped with Discord Phoenix.
+# The desktop entry is supplied by system_files; keep validating the launcher.
 PHOENIX_DIR=/opt/discord-phoenix
 test -x "${PHOENIX_DIR}/DiscordDevelopment"
-install -Dm0644 "${PHOENIX_DIR}/share/applications/com.discord.libdiscord.desktop" \
-	/usr/share/applications/com.discord.libdiscord.desktop
-cp -a "${PHOENIX_DIR}/share/icons/." /usr/share/icons/
 ln -s discord-phoenix /usr/bin/discord
 
 ### Install packages
@@ -72,8 +69,17 @@ dnf5 install -y \
 	sane-backends-drivers-scanners \
 	skanpage
 
-# Phoenix is unpacked directly, so verify its shared libraries after the RPM transaction.
-PHOENIX_LIBRARIES=$(ldd "${PHOENIX_DIR}/bin/DiscordDevelopment")
+# DiscordDevelopment at the archive root is a shell launcher. Check the ELF
+# under bin/, whose name depends on the version served by Discord.
+PHOENIX_ELF="${PHOENIX_DIR}/bin/discord-phoenix"
+if [[ ! -x ${PHOENIX_ELF} ]]; then
+	PHOENIX_ELF="${PHOENIX_DIR}/bin/DiscordDevelopment"
+fi
+if [[ ! -x ${PHOENIX_ELF} ]]; then
+	echo "Discord Phoenix executable missing from ${PHOENIX_DIR}/bin." >&2
+	exit 1
+fi
+PHOENIX_LIBRARIES=$(ldd "${PHOENIX_ELF}")
 [[ ${PHOENIX_LIBRARIES} != *'not found'* ]]
 
 # Download the four original Times New Roman TTFs directly. Their SHA-256

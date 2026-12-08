@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Discord Phoenix
+Exec=/usr/bin/discord-phoenix %U
+Icon=internet-chat
+Terminal=false
+Categories=Network;InstantMessaging;
+MimeType=x-scheme-handler/discord;

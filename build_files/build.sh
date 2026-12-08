@@ -69,24 +69,18 @@ dnf5 install -y \
 	sane-backends-drivers-scanners \
 	skanpage
 
-# Phoenix is unpacked directly, so verify its shared libraries after the RPM transaction.
-# Older archives use a wrapper with the ELF under bin/; newer ones ship it at the root.
-PHOENIX_ELF="${PHOENIX_DIR}/bin/DiscordDevelopment"
+# DiscordDevelopment at the archive root is a shell launcher. Check the ELF
+# under bin/, whose name depends on the version served by Discord.
+PHOENIX_ELF="${PHOENIX_DIR}/bin/discord-phoenix"
 if [[ ! -x ${PHOENIX_ELF} ]]; then
-	PHOENIX_ELF="${PHOENIX_DIR}/DiscordDevelopment"
+	PHOENIX_ELF="${PHOENIX_DIR}/bin/DiscordDevelopment"
 fi
-# An AppImage contains its own filesystem; ldd on its outer runtime does not
-# check the bundled application. Identify that format by its ELF and AI magic.
-PHOENIX_MAGIC=$(od -An -v -tx1 -N11 "${PHOENIX_ELF}" | tr -d '[:space:]')
-if [[ ${PHOENIX_MAGIC} == 7f454c46????????41490[12] ]]; then
-	echo "Discord Phoenix is packaged as AppImage; standalone ELF library check does not apply."
-else
-	if ! PHOENIX_LIBRARIES=$(ldd "${PHOENIX_ELF}"); then
-		echo "Unable to inspect Discord Phoenix at ${PHOENIX_ELF} (header: ${PHOENIX_MAGIC})." >&2
-		exit 1
-	fi
-	[[ ${PHOENIX_LIBRARIES} != *'not found'* ]]
+if [[ ! -x ${PHOENIX_ELF} ]]; then
+	echo "Discord Phoenix executable missing from ${PHOENIX_DIR}/bin." >&2
+	exit 1
 fi
+PHOENIX_LIBRARIES=$(ldd "${PHOENIX_ELF}")
+[[ ${PHOENIX_LIBRARIES} != *'not found'* ]]
 
 # Download the four original Times New Roman TTFs directly. Their SHA-256
 # hashes match the files in Microsoft's verified Core Fonts archive.

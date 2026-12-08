@@ -75,8 +75,18 @@ PHOENIX_ELF="${PHOENIX_DIR}/bin/DiscordDevelopment"
 if [[ ! -x ${PHOENIX_ELF} ]]; then
 	PHOENIX_ELF="${PHOENIX_DIR}/DiscordDevelopment"
 fi
-PHOENIX_LIBRARIES=$(ldd "${PHOENIX_ELF}")
-[[ ${PHOENIX_LIBRARIES} != *'not found'* ]]
+# An AppImage contains its own filesystem; ldd on its outer runtime does not
+# check the bundled application. Identify that format by its ELF and AI magic.
+PHOENIX_MAGIC=$(od -An -v -tx1 -N11 "${PHOENIX_ELF}" | tr -d '[:space:]')
+if [[ ${PHOENIX_MAGIC} == 7f454c46????????41490[12] ]]; then
+	echo "Discord Phoenix is packaged as AppImage; standalone ELF library check does not apply."
+else
+	if ! PHOENIX_LIBRARIES=$(ldd "${PHOENIX_ELF}"); then
+		echo "Unable to inspect Discord Phoenix at ${PHOENIX_ELF} (header: ${PHOENIX_MAGIC})." >&2
+		exit 1
+	fi
+	[[ ${PHOENIX_LIBRARIES} != *'not found'* ]]
+fi
 
 # Download the four original Times New Roman TTFs directly. Their SHA-256
 # hashes match the files in Microsoft's verified Core Fonts archive.

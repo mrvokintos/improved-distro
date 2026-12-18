@@ -21,7 +21,7 @@ RUN --mount=type=tmpfs,dst=/tmp \
     node /tmp/patcher/scripts/patchDesktop.ts --platform linux --no-experiments --output /discord-phoenix
 
 # Base Image
-FROM ghcr.io/ublue-os/bazzite-nvidia-open:stable@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+FROM ghcr.io/ublue-os/bazzite-nvidia-open:stable@sha256:6a1534d33b474d4aeff9a7d58e5cea06ecd9ad6ab2cc4094af5c73b6940ed9e5
 ## Other possible base images include:
 # FROM ghcr.io/ublue-os/bazzite:testing
 # FROM ghcr.io/ublue-os/aurora:stable

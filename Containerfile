@@ -3,15 +3,19 @@ FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
 
-# Build Discord Phoenix with the reviewed desktop CLI.
+# Build Discord Phoenix from the current upstream desktop patcher.
 FROM docker.io/library/node:26-bookworm@sha256:9f86aa4ebc43c4d83c6c53ed61ec5b969a5204c6c59af9ff36a1d566b9b6218f AS discord-phoenix
+ARG PHOENIX_REFRESH=manual
 RUN --mount=type=tmpfs,dst=/tmp \
     set -eu; \
-    patcher_commit=d832927885590c29d9d800a48f1cbb631df428ac; \
+    patcher_ref="$(GIT_TERMINAL_PROMPT=0 git ls-remote --exit-code \
+        https://github.com/Vendicated/DiscordPhoenixPatcher.git refs/heads/main)"; \
+    patcher_commit="${patcher_ref%%[[:space:]]*}"; \
+    printf '%s\n' "${patcher_commit}" | grep -Ex '[0-9a-f]{40}' >/dev/null; \
+    printf 'Building Discord Phoenix (%s) with patcher %s\n' "${PHOENIX_REFRESH}" "${patcher_commit}"; \
     curl --fail --silent --show-error --retry 3 --retry-all-errors \
         --output /tmp/patcher.tar.gz \
         "https://codeload.github.com/Vendicated/DiscordPhoenixPatcher/tar.gz/${patcher_commit}"; \
-    printf '%s  %s\n' 9d4c88c0921fa177e82f79adf790fb9bbca10a692e56f52098cad01564617d4a /tmp/patcher.tar.gz | sha256sum --check --strict; \
     mkdir /tmp/patcher; \
     tar -xzf /tmp/patcher.tar.gz --strip-components=1 -C /tmp/patcher; \
     node /tmp/patcher/scripts/patchDesktop.ts --platform linux --no-experiments --output /discord-phoenix

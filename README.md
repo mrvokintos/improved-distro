@@ -35,7 +35,7 @@ ghcr.io/mrvokintos/improved-distro:latest
 
 Во время каждой сборки загружается последний стабильный релиз Throne. Для установки используется официальный Fedora RPM, а его контрольная сумма сверяется с digest, опубликованным GitHub.
 
-Discord Phoenix обновляется при пересборке образа. [DiscordPhoenixPatcher](https://github.com/Vendicated/DiscordPhoenixPatcher) скачивает Linux-сборку с серверов Discord, сверяет SHA-256 по манифесту Discord и применяет патч. Версия патчера закреплена в `Containerfile`.
+При каждой сборке через `just build` используется текущий коммит ветки `main` [DiscordPhoenixPatcher](https://github.com/Vendicated/DiscordPhoenixPatcher). Коммит записывается в журнал сборки. Патчер скачивает актуальную Linux-сборку Phoenix с серверов Discord, сверяет её SHA-256 по манифесту Discord и применяет патч.
 
 Также в образе:
 

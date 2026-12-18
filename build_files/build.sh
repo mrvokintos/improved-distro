@@ -116,33 +116,32 @@ systemctl enable improved-distro-groups.service
 # official Fedora RPM and verify it against the digest published for the asset.
 THRONE_RELEASE=$(mktemp)
 THRONE_RPM=$(mktemp --suffix=.rpm)
-# Authenticate GitHub API requests when a token secret is provided, to avoid
-# anonymous rate limits on shared CI runners. Tracing is disabled so the token
-# never appears in build logs.
-set +x
-GITHUB_API_AUTH=()
-if [[ -s /run/secrets/github_token ]]; then
-	GITHUB_API_AUTH=(--header "Authorization: Bearer $(</run/secrets/github_token)")
+if [[ -n ${THRONE_RELEASE_SHA256:-} ]]; then
+	cp /run/secrets/throne_release "${THRONE_RELEASE}"
+	printf '%s  %s\n' "${THRONE_RELEASE_SHA256}" "${THRONE_RELEASE}" | sha256sum --check --strict
+else
+	# Direct container builds can resolve the release without just.
+	set +x
+	if [[ -s /run/secrets/github_token ]]; then
+		GITHUB_TOKEN="$(</run/secrets/github_token)" bash /ctx/fetch-throne-release.sh "${THRONE_RELEASE}"
+	else
+		bash /ctx/fetch-throne-release.sh "${THRONE_RELEASE}"
+	fi
+	set -x
 fi
-curl --location --fail --silent --show-error --retry 3 --retry-all-errors \
-	"${GITHUB_API_AUTH[@]}" \
-	--header 'Accept: application/vnd.github+json' \
-	--header 'X-GitHub-Api-Version: 2022-11-28' \
-	--output "${THRONE_RELEASE}" \
-	'https://api.github.com/repos/throneproj/Throne/releases/latest'
-unset GITHUB_API_AUTH
-set -x
 mapfile -t THRONE_ASSET < <(
 	jq -er '
-		[.assets[] | select(.name | endswith("-fedora-amd64-system-qt.rpm"))]
-		| if length == 1 then .[0] else error("expected exactly one Fedora AMD64 system-Qt RPM") end
+		[.assets[] | select(.name | endswith("-fedora-amd64-system-qt.rpm"))] as $system_qt
+		| if ($system_qt | length) > 0 then $system_qt
+		  else [.assets[] | select(.name | endswith("-fedora-amd64.rpm"))] end
+		| if length == 1 then .[0] else error("expected exactly one Fedora AMD64 RPM") end
 		| .browser_download_url, .digest
 	' "${THRONE_RELEASE}"
 )
 rm -f "${THRONE_RELEASE}"
 [[ ${#THRONE_ASSET[@]} -eq 2 ]]
 [[ ${THRONE_ASSET[0]} == https://github.com/throneproj/Throne/releases/download/* ]]
-[[ ${THRONE_ASSET[1]} == sha256:* ]]
+[[ ${THRONE_ASSET[1]} =~ ^sha256:[0-9a-f]{64}$ ]]
 curl --location --fail --silent --show-error --retry 3 --retry-all-errors \
 	--output "${THRONE_RPM}" \
 	"${THRONE_ASSET[0]}"

@@ -121,10 +121,15 @@ build $target_image=image_name $tag=default_tag:
     LABELS+=("--label" "org.opencontainers.image.title={{ image_name }}")
     LABELS+=("--label" "org.opencontainers.image.vendor={{ repo_organization }}")
 
-    # Pass a GitHub token (if available) as a build secret to avoid anonymous API rate limits.
-    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        BUILD_ARGS+=("--secret" "id=github_token,env=GITHUB_TOKEN")
-    fi
+    # Resolve the current Throne release before entering the build network.
+    THRONE_RELEASE=$(mktemp)
+    trap 'rm -f -- "${THRONE_RELEASE}"' EXIT
+    bash build_files/fetch-throne-release.sh "${THRONE_RELEASE}"
+    THRONE_RELEASE_SHA256=$(sha256sum < "${THRONE_RELEASE}")
+    BUILD_ARGS+=(
+        --secret "id=throne_release,src=${THRONE_RELEASE}"
+        --build-arg "THRONE_RELEASE_SHA256=${THRONE_RELEASE_SHA256%% *}"
+    )
 
     # This actually builds the image!
     PODMAN_BUILD_ARGS=("${BUILD_ARGS[@]}" "${LABELS[@]}" --pull=newer --tag "${target_image}:${tag}" --file Containerfile)

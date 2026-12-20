@@ -45,8 +45,10 @@ dnf5 install -y \
 # Fedora packages and applications from the repository files in
 # system_files/etc/yum.repos.d/. Third-party repositories stay disabled in the
 # finished image and are enabled only for this transaction.
+# Firefox can require mozilla-openh264 on Bazzite bases that include openh264.
 dnf5 install -y \
 	--enable-repo=brave-browser,code,docker-ce-stable \
+	--enable-repo=fedora-cisco-openh264 \
 	brave-origin \
 	ckb-next \
 	code \
